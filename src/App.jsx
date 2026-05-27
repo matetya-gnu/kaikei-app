@@ -167,11 +167,6 @@ export default function App() {
     };
   }, [user, currentGroupId]);
 
-  useEffect(() => {
-    if (receiver && senders.includes(receiver)) {
-      setSenders(prev => prev.filter(n => n !== receiver));
-    }
-  }, [receiver, senders]);
 
   const confirmAction = (message, onConfirm, isAlertOnly = false) => {
     setConfirmModal({ isOpen: true, message, onConfirm, isAlertOnly });
@@ -282,7 +277,6 @@ export default function App() {
   };
 
   const toggleSender = (name) => {
-    if (name === receiver) return;
     setSenders(prev => 
       prev.includes(name) ? prev.filter(n => n !== name) : [...prev, name]
     );
@@ -374,6 +368,7 @@ export default function App() {
 
   const openForm = () => {
     resetForm();
+    setSenders([currentUserName]);
     setIsFormOpen(true);
   };
 
@@ -404,10 +399,6 @@ export default function App() {
     e.preventDefault();
     if (!user || senders.length === 0 || !receiver || !itemName || currentTotalSum === 0) return;
 
-    if (senders.includes(receiver)) {
-      confirmAction("渡す人と貰う人は同一にできません。", null, true);
-      return;
-    }
 
     setIsSubmitting(true);
     try {
