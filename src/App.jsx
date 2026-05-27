@@ -1,18 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Camera, Plus, Trash2, DollarSign, Calendar, Image as ImageIcon, FileText, Loader2, ArrowRight, CheckCircle, Users, X, Calculator, Copy, AlertCircle, Edit, History, LogOut, UserPlus, Clock } from 'lucide-react';
+import { Camera, Plus, Trash2, DollarSign, Calendar, Image as ImageIcon, FileText, Loader2, ArrowRight, CheckCircle, Users, X, Calculator, Copy, AlertCircle, Edit, History, LogOut, UserPlus } from 'lucide-react';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 import { getFirestore, collection, addDoc, deleteDoc, doc, setDoc, onSnapshot, runTransaction, query, orderBy } from 'firebase/firestore';
 
+
 const defaultFirebaseConfig = {
-  apiKey: "AIzaSyD1CHON5QP3mA-4fzcoiDw2zoBnnR6WBTk",
-  authDomain: "bukatsu-seisan.firebaseapp.com",
-  projectId: "bukatsu-seisan",
-  storageBucket: "bukatsu-seisan.appspot.com",
-  messagingSenderId: "990633354904",
-  appId: "1:990633354904:web:0f684b46b10f85059e52ed",
-  measurementId: "G-F41NEY0X37"
+  apiKey: "AIzaSyAaNmiWdoM7xbMX5CfiDAD4cCHViC8ik84",
+  authDomain: "kaikei-app-6abab.firebaseapp.com",
+  projectId: "kaikei-app-6abab",
+  storageBucket: "kaikei-app-6abab.firebasestorage.app",
+  messagingSenderId: "810778298230",
+  appId: "1:810778298230:web:73ea1ab70b9f4622071c57",
+  measurementId: "G-P8GZPGFPK7"
 };
+
 
 const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
 const app = initializeApp(firebaseConfig);
@@ -37,9 +39,6 @@ export default function App() {
   const [currentUserName, setCurrentUserName] = useState('');
   const [isJoined, setIsJoined] = useState(false);
   
-  // グループ履歴機能の追加
-  const [groupHistory, setGroupHistory] = useState(() => JSON.parse(localStorage.getItem('seisan_group_history') || '[]'));
-
   const [joinGroupIdInput, setJoinGroupIdInput] = useState('');
   const [joinNameInput, setJoinNameInput] = useState('');
   const [newUserName, setNewUserName] = useState(''); 
@@ -58,21 +57,6 @@ export default function App() {
   const [imagePreview, setImagePreview] = useState(null);
 
   const [processingReceives, setProcessingReceives] = useState(new Set());
-
-  // 履歴保存のヘルパー
-  const saveToHistory = (id) => {
-    const history = JSON.parse(localStorage.getItem('seisan_group_history') || '[]');
-    const newHistory = [id, ...history.filter(h => h !== id)].slice(0, 5);
-    localStorage.setItem('seisan_group_history', JSON.stringify(newHistory));
-    setGroupHistory(newHistory);
-  };
-
-  const removeFromHistory = (e, id) => {
-    e.stopPropagation();
-    const newHistory = groupHistory.filter(h => h !== id);
-    localStorage.setItem('seisan_group_history', JSON.stringify(newHistory));
-    setGroupHistory(newHistory);
-  };
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -167,7 +151,6 @@ export default function App() {
     };
   }, [user, currentGroupId]);
 
-
   const confirmAction = (message, onConfirm, isAlertOnly = false) => {
     setConfirmModal({ isOpen: true, message, onConfirm, isAlertOnly });
   };
@@ -176,15 +159,17 @@ export default function App() {
     const newId = Math.random().toString(36).substring(2, 8);
     setCurrentGroupId(newId);
     localStorage.setItem('seisan_group_id', newId);
-    saveToHistory(newId);
     window.history.replaceState({}, '', `?g=${newId}`);
   };
 
-  const handleJoinGroup = (id) => {
-    setCurrentGroupId(id);
-    localStorage.setItem('seisan_group_id', id);
-    saveToHistory(id);
-    window.history.replaceState({}, '', `?g=${id}`);
+  const handleJoinGroup = (e) => {
+    e.preventDefault();
+    const id = joinGroupIdInput.trim();
+    if (id) {
+      setCurrentGroupId(id);
+      localStorage.setItem('seisan_group_id', id);
+      window.history.replaceState({}, '', `?g=${id}`);
+    }
   };
 
   const registerNameGlobally = async (name) => {
@@ -354,7 +339,7 @@ export default function App() {
   const resetForm = () => {
     setEditingPostId(null);
     setItemName('');
-    setSenders([]);
+    setSenders([currentUserName]); 
     setReceiver(currentUserName);
     setCalcMode('split');
     setSplitTotal('');
@@ -368,7 +353,6 @@ export default function App() {
 
   const openForm = () => {
     resetForm();
-    setSenders([currentUserName]);
     setIsFormOpen(true);
   };
 
@@ -399,6 +383,10 @@ export default function App() {
     e.preventDefault();
     if (!user || senders.length === 0 || !receiver || !itemName || currentTotalSum === 0) return;
 
+    if (senders.length === 1 && senders[0] === receiver) {
+      confirmAction("渡す人が貰う人だけになる記録は作成できません。", null, true);
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -546,38 +534,19 @@ export default function App() {
             <Plus className="w-5 h-5" />
             新しくグループを作成する
           </button>
-          
-          {groupHistory.length > 0 && (
-            <>
-              <div className="relative flex items-center py-4 mb-2">
-                <div className="flex-grow border-t border-gray-200"></div>
-                <span className="flex-shrink-0 mx-4 text-gray-400 text-sm font-medium">最近のグループ</span>
-                <div className="flex-grow border-t border-gray-200"></div>
-              </div>
-              <div className="space-y-2 mb-6">
-                {groupHistory.map(id => (
-                  <div key={id} onClick={() => handleJoinGroup(id)} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition">
-                    <span className="font-mono text-sm">{id}</span>
-                    <button onClick={(e) => removeFromHistory(e, id)} className="text-gray-400 hover:text-red-500"><X className="w-4 h-4"/></button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
           <div className="relative flex items-center py-4 mb-2">
             <div className="flex-grow border-t border-gray-200"></div>
             <span className="flex-shrink-0 mx-4 text-gray-400 text-sm font-medium">または</span>
             <div className="flex-grow border-t border-gray-200"></div>
           </div>
           <form onSubmit={handleJoinGroup} className="space-y-3">
-            <p className="text-sm font-bold text-gray-600">合言葉で参加</p>
+            <p className="text-sm font-bold text-gray-600">既存のグループに参加</p>
             <input
               type="text"
               required
               value={joinGroupIdInput}
               onChange={(e) => setJoinGroupIdInput(e.target.value)}
-              placeholder="グループID"
+              placeholder="合言葉（グループID）"
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-center text-lg bg-gray-50 font-mono tracking-wider"
             />
             <button
@@ -796,6 +765,9 @@ export default function App() {
           </button>
           <button onClick={() => setIsMemberModalOpen(true)} className="p-1 hover:bg-blue-700 rounded transition flex items-center gap-1 shrink-0">
             <Users className="w-5 h-5" />
+          </button>
+          <button onClick={handleLeaveGroup} className="text-xs font-bold bg-white text-blue-700 px-2.5 py-1.5 rounded shadow-sm hover:bg-blue-50 transition">
+            退出
           </button>
         </div>
       </header>
