@@ -817,8 +817,10 @@ export default function App() {
     return sum + (typeof mine === 'number' ? mine : 0);
   }, 0);
 
-  const ModalOverlay = () => (
-    <>
+  return(
+    <div className="min-h-screen bg-gray-50 pb-20">
+      
+      {/* ===== モーダル類 ===== */}
       {isMemberModalOpen && (
         <div className="fixed inset-0 bg-black/50 z-[50] flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-lg w-full max-w-sm overflow-hidden flex flex-col max-h-[80vh]">
@@ -913,13 +915,6 @@ export default function App() {
           </div>
         </div>
       )}
-    </>
-  );
-
-  return(
-    <div className="min-h-screen bg-gray-50 pb-20">
-      
-      <ModalOverlay />
 
       <header className="bg-blue-600 text-white p-4 shadow-md sticky top-0 z-10 flex justify-between items-center">
         <div>
